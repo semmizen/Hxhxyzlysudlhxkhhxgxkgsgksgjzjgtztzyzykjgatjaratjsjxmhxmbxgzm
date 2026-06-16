@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Void Gateway</title>
+    <style>
+        /* Hệ thống nền đen tuyệt đối */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #000000;
+            color: #0d0d0d; /* Số rác tối mịt, gần như chìm hẳn vào nền đen */
+            font-family: 'Consolas', monospace;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        /* LỚP 1: Ma trận số chạy hỗn loạn, đè chồng chéo lên nhau */
+        #matrix-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            box-sizing: border-box;
+            word-break: break-all;
+            font-size: 16px;
+            z-index: 1;
+            opacity: 0.8;
+        }
+
+        /* Các phần tử số bay loạn xạ đè nhau */
+        .glitch-stream {
+            position: absolute;
+            white-space: nowrap;
+            font-weight: bold;
+            transform: rotate(-5deg); /* Làm nghiêng dòng số để tạo cảm giác đè nhau hỗn loạn */
+        }
+
+        /* VÙNG ĐIỂM BẤM CHỨA SỐ 0 BÍ MẬT (Góc dưới cùng bên phải) */
+        #secret-zone {
+            position: fixed;
+            bottom: 15px;
+            right: 15px;
+            width: 80px;
+            height: 80px;
+            z-index: 10000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Con số 0 ngụy trang (Màu tiệp hoàn toàn với đống số rác) */
+        .trigger-btn {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #0d0d0d; /* Cùng màu với số nhiễu, không ai phát hiện ra */
+            font-family: 'Consolas', monospace;
+            font-size: 16px; 
+            font-weight: bold;
+            cursor: default;
+            padding: 30px;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-focus-ring-color: transparent;
+        }
+        .trigger-btn:focus, .trigger-btn:active {
+            background: transparent !important;
+            outline: none !important;
+            box-shadow: none !important;
+        }
+
+        /* LỚP 2: Khung nhập mật khẩu Style01 */
+        #auth-gate {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #050508;
+            border: 1px solid #111116;
+            padding: 30px;
+            border-radius: 6px;
+            text-align: center;
+            z-index: 9998;
+            width: 300px;
+        }
+        #auth-gate input {
+            width: 100%;
+            box-sizing: border-box;
+            background: #010102;
+            border: 1px solid #222;
+            color: #00ff88;
+            padding: 10px;
+            border-radius: 4px;
+            outline: none;
+            text-align: center;
+            font-family: monospace;
+            margin-bottom: 15px;
+        }
+        #auth-gate button {
+            background: #0c0c12;
+            color: #667c8e;
+            border: 1px solid #222;
+            padding: 8px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: monospace;
+        }
+
+        /* GIAO DIỆN QUẢN LÝ CHÍNH [ĐÃ ĐỔI CẤU TRÚC THEO YÊU CẦU] */
+        .main-ui {
+            display: none;
+            position: relative;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 25px;
+            background: #040406;
+            border: 1px solid #101014;
+            border-radius: 6px;
+            z-index: 10001;
+        }
+        h2 {
+            font-size: 13px;
+            color: #00e0ff;
+            margin-top: 0;
+            letter-spacing: 2px;
+            border-bottom: 1px solid #111;
+            padding-bottom: 10px;
+        }
+        .field {
+            margin-bottom: 18px;
+        }
+        label {
+            display: block;
+            font-size: 11px;
+            color: #415366;
+            margin-bottom: 6px;
+            letter-spacing: 1px;
+        }
+        input[type="text"], textarea {
+            width: 100%;
+            box-sizing: border-box;
+            background: #010102;
+            border: 1px solid #14141a;
+            border-radius: 4px;
+            color: #5abf80;
+            padding: 12px;
+            font-family: monospace;
+            outline: none;
+        }
+        textarea {
+            height: 200px;
+            resize: vertical;
+        }
+        .action-btn {
+            width: 100%;
+            padding: 14px;
+            background: #07090e;
+            color: #00e0ff;
+            border: 1px solid #00e0ff22;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: monospace;
+        }
+        .status {
+            margin-top: 15px;
+            font-size: 11px;
+            color: #2b343d;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="matrix-bg"></div>
+
+    <div id="secret-zone">
+        <button class="trigger-btn" onclick="clickTrigger()">0</button>
+    </div>
+
+    <div id="auth-gate">
+        <label style="margin-bottom: 12px; display:block; letter-spacing: 1px;">ENTER SYSTEM KEY</label>
+        <input type="password" id="gate-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter') verifyPassword()"><br>
+        <button onclick="verifyPassword()">PROCEED</button>
+    </div>
+
+    <div class="main-ui" id="admin-panel">
+        <h2>VOID DATA MANAGEMENT SYSTEM</h2>
+        
+        <div class="field">
+            <label>[Identification code] (Ví dụ: /9)</label>
+            <input type="text" id="identification-code" placeholder="Nhập mã token nhận diện...">
+        </div>
+
+        <div class="field">
+            <label>[ID] (HWID máy mục tiêu)</label>
+            <input type="text" id="target-id" placeholder="Nhập mã ID thiết bị...">
+        </div>
+
+        <div class="field">
+            <label>[Code] (Mã nguồn Luau thật - Tự động ép dòng và gài đuôi = /02)</label>
+            <textarea id="code-content" placeholder="Dán nội dung script cần lưu trữ vào đây..."></textarea>
+        </div>
+
+        <button class="action-btn" onclick="publishData()">PUBLISH DATA PACK</button>
+        <div class="status">SYSTEM_STATUS: <span id="status-text" style="color: #405060;">IDLE</span></div>
+    </div>
+
+    <script>
+        // --- CHỐNG F12 VÀ NGĂN CHẶN SOI MÃ NGUỒN ---
+        document.addEventListener('contextmenu', e => e.preventDefault());
+        document.onkeydown = function(e) {
+            if (e.keyCode == 123) return false;
+            if (e.ctrlKey && e.shiftKey && (e.keyCode == 73 || e.keyCode == 74 || e.keyCode == 67)) return false;
+            if (e.ctrlKey && e.keyCode == 85) return false;
+        };
+
+        // --- HÀM TẠO MA TRẬN SỐ CHẠY ĐÈ NHAU HỖN LOẠN ---
+        function createGlitchMatrix() {
+            const bg = document.getElementById("matrix-bg");
+            bg.innerHTML = ""; // Xóa ma trận cũ
+            const chars = "123456789741852963357159"; // Loại trừ hoàn toàn số 0 ra khỏi mớ nhiễu
+            
+            // Tạo ra nhiều dòng số chạy đè chồng chéo lên nhau
+            for (let i = 0; i < 25; i++) {
+                let stream = document.createElement("div");
+                stream.className = "glitch-stream";
+                
+                // Trộn ngẫu nhiên vị trí xuất hiện để chúng đè lên nhau loạn xạ
+                stream.style.top = Math.random() * window.innerHeight + "px";
+                stream.style.left = (Math.random() * 20 - 10) + "%";
+                stream.style.fontSize = (Math.random() * 12 + 12) + "px";
+                stream.style.opacity = Math.random() * 0.4 + 0.1;
+                
+                let text = "";
+                for (let j = 0; j < 120; j++) {
+                    text += chars[Math.floor(Math.random() * chars.length)];
+                }
+                stream.innerText = text;
+                bg.appendChild(stream);
+            }
+        }
+        createGlitchMatrix();
+        window.onresize = createGlitchMatrix; // Tự tính lại khi đổi kích thước màn hình
+
+        // --- LỚP KIỂM TRA 1: Click âm thầm vào số 0 (3 lần trong 2 giây) ---
+        let clickTimes = [];
+        function clickTrigger() {
+            const now = Date.now();
+            clickTimes.push(now);
+            clickTimes = clickTimes.filter(time => now - time <= 2000);
+            
+            if (clickTimes.length === 3) {
+                clickTimes = [];
+                document.getElementById("auth-gate").style.display = "block";
+                document.getElementById("secret-zone").style.display = "none";
+                document.getElementById("matrix-bg").style.opacity = "0.02"; // Làm mờ ma trận số
+            }
+        }
+
+        // --- LỚP KIỂM TRA 2: Xác thực mật khẩu mới "Style01" ---
+        function verifyPassword() {
+            const passInput = document.getElementById("gate-pass").value;
+            if (passInput === "Style01") {
+                document.getElementById("matrix-bg").style.display = "none";
+                document.getElementById("auth-gate").style.display = "none";
+                document.getElementById("admin-panel").style.display = "block";
+            } else {
+                // Nhập sai: Im lặng, sập cổng quay về màn hình ma trận ban đầu
+                document.getElementById("auth-gate").style.display = "none";
+                document.getElementById("secret-zone").style.display = "flex";
+                document.getElementById("matrix-bg").style.opacity = "0.8";
+                document.getElementById("gate-pass").value = "";
+            }
+        }
+
+        // --- MÔ PHỎNG GIẢ LẬP DATABASE ĐỂ CHECK TRÙNG CƠ SỞ DỮ LIỆU ---
+        // Danh sách các bản ghi hiện tại để kiểm tra trùng lặp logic
+        let existingDatabase = [
+            { token: "/9", id: "16433654G6546" },
+            { token: "/10", id: "987654321AAA" }
+        ];
+
+        // --- KIỂM TRA TRÙNG LOGIC & XUẤT DỮ LIỆU ---
+        function publishData() {
+            let tokenInput = document.getElementById("identification-code").value.trim();
+            let idInput = document.getElementById("target-id").value.trim();
+            let codeInput = document.getElementById("code-content").value;
+            let status = document.getElementById("status-text");
+
+            if (!tokenInput || !idInput || !codeInput) return;
+
+            status.innerText = "CHECKING DATABASE LOGIC...";
+            status.style.color = "#00e0ff";
+
+            // KIỂM TRA TRÙNG LẶP: Quét database xem Token hoặc ID đã bị trùng chưa
+            let isDuplicateToken = existingDatabase.some(item => item.token === tokenInput);
+            let isDuplicateID = existingDatabase.some(item => item.id === idInput);
+
+            if (isDuplicateToken) {
+                status.innerText = "LỖI: IDENTIFICATION CODE ĐÃ TỒN TẠI TRÊN HỆ THỐNG!";
+                status.style.color = "#ff4d4d";
+                return;
+            }
+
+            if (isDuplicateID) {
+                status.innerText = "LỖI: ID THIẾT BỊ NÀY ĐÃ ĐƯỢC ĐĂNG KÝ TRƯỚC ĐÓ!";
+                status.style.color = "#ff4d4d";
+                return;
+            }
+
+            // Nếu vượt qua bộ lọc trùng lặp -> Tiến hành gài bẫy đuôi phá cú pháp thương hiệu của bro
+            let cleanScript = codeInput.replace(/--\[\[[\s\S]*?\]\]/g, '').replace(/--[^\n]*/g, '').trim();
+            let finalPayload = cleanScript + " = /02";
+
+            // Thêm bản ghi mới vào mảng để chặn trùng cho lượt sau
+            existingDatabase.push({ token: tokenInput, id: idInput });
+
+            console.log("=== VERIFIED & PUBLISHED BY SEMMIZEN ===");
+            console.log("Identification Code (Unique):", tokenInput);
+            console.log("ID Target (Unique):", idInput);
+            console.log("Encrypted Code:\n", finalPayload);
+
+            setTimeout(() => {
+                status.innerText = "DATA DEPLOYED SUCCESSFULLY!";
+                status.style.color = "#00ff88";
+            }, 800);
+        }
+    </script>
+</body>
+  </html>
+      
